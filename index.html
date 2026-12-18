@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>Matharium Lab</title>
+  <style>
+    :root { --bg:#07111f; --panel:#0d1a2b; --panel2:#101f33; --line:#1d3552; --cyan:#61dafb; --orange:#ffb86b; --text:#edf7ff; --muted:#91a4bc; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:"Vazirmatn",Tahoma,sans-serif; background:radial-gradient(circle at 85% 10%,#102a43 0,transparent 32%),var(--bg); color:var(--text); }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .shell { display:grid; grid-template-columns:278px minmax(0,1fr); min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; background:rgba(8,18,31,.94); border-left:1px solid var(--line); padding:18px 14px; display:flex; flex-direction:column; z-index:20; backdrop-filter:blur(16px); }
+    .brand { display:flex; align-items:center; gap:11px; padding:2px 7px 16px; }
+    .brand-mark { width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),#866cff); color:#06111d;font-weight:900;box-shadow:0 8px 28px #61dafb22; }
+    .brand h1 { margin:0;font-size:18px;letter-spacing:-.3px; }
+    .brand p { margin:3px 0 0;color:var(--muted);font-size:11px; }
+    .search { position:relative; margin-bottom:12px; }
+    .search input { width:100%; height:42px; border:1px solid var(--line); border-radius:12px; background:#091525; color:var(--text); padding:0 38px 0 12px; outline:none; }
+    .search input:focus { border-color:#61dafbaa; box-shadow:0 0 0 3px #61dafb12; }
+    .search span { position:absolute; right:13px; top:11px;color:#72879f; }
+    .categories { display:flex; gap:7px; overflow:auto; padding-bottom:8px; }
+    .chip { flex:none;border:1px solid var(--line);background:#0b1929;color:var(--muted);border-radius:999px;padding:6px 10px;font-size:11px; }
+    .chip.active { background:var(--cyan); border-color:var(--cyan); color:#06131c; font-weight:800; }
+    .experiment-list { overflow:auto; padding:2px 2px 12px; scrollbar-width:thin; }
+    .exp { width:100%; display:flex; align-items:center; gap:10px; text-align:right; border:1px solid transparent; background:transparent; color:#acc0d5; border-radius:11px; padding:8px 9px; margin:2px 0; transition:.16s; }
+    .exp:hover { background:#11243a;color:#fff; }
+    .exp.active { background:linear-gradient(90deg,#173d5b,#102136); border-color:#2f668e; color:#fff; }
+    .exp-no { direction:ltr;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#142840;color:#75bdd8;font-size:10px;flex:none; }
+    .exp.active .exp-no { background:var(--cyan);color:#07131d; }
+    .main { min-width:0; padding:20px clamp(14px,2.5vw,34px) 40px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .title-wrap h2 { margin:0;font-size:20px; }
+    .title-wrap p { margin:4px 0 0;color:var(--muted);font-size:12px; }
+    .top-actions { display:flex;align-items:center;gap:8px; }
+    .icon-btn,.nav-btn { border:1px solid var(--line);background:#0e1d30;color:#bcd0e3;border-radius:10px;height:38px;padding:0 12px; }
+    .icon-btn:hover,.nav-btn:hover { border-color:#61dafb88; color:#fff; }
+    .canvas-card { border:1px solid var(--line); background:#08111d;border-radius:18px; padding:7px; box-shadow:0 20px 60px #02060d55; }
+    .canvas-wrap { position:relative; height:min(58vh,590px); min-height:420px; overflow:hidden; border-radius:13px; background-color:#07101b; background-image:linear-gradient(#61dafb09 1px,transparent 1px),linear-gradient(90deg,#61dafb09 1px,transparent 1px); background-size:28px 28px; touch-action:none; }
+    canvas { width:100%;height:100%;display:block;cursor:grab; }
+    canvas.dragging { cursor:grabbing; }
+    .canvas-tools { position:absolute;top:10px;left:10px;display:flex;gap:7px;z-index:3; }
+    .tool { height:34px;border:1px solid #294866;background:#081524dc;color:#bcd8ea;border-radius:9px;padding:0 9px;font-size:11px;backdrop-filter:blur(8px); }
+    .status { position:absolute;right:10px;bottom:10px;display:flex;gap:7px;z-index:3;direction:ltr; }
+    .status span { border:1px solid #294866;background:#081524c9;border-radius:9px;padding:6px 8px;color:#96abc1;font-size:10px; }
+    .transport { height:58px;display:flex;align-items:center;justify-content:space-between;padding:8px 5px 0;gap:10px;direction:ltr; }
+    .transport-left,.transport-right { display:flex;align-items:center;gap:8px;direction:rtl; }
+    .play { min-width:94px;height:40px;border:0;border-radius:11px;background:var(--cyan);color:#06131d;font-weight:800;box-shadow:0 8px 22px #61dafb20; }
+    .secondary { height:40px;border:1px solid var(--line);border-radius:10px;background:#101e30;color:#c4d3e2;padding:0 11px; }
+    .range { display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;direction:rtl; }
+    input[type=range] { accent-color:var(--cyan);width:110px; }
+    .grid { display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:13px;margin-top:13px; }
+    .card { border:1px solid var(--line);background:rgba(13,26,43,.82);border-radius:16px;padding:16px; }
+    .formula { border-right:3px solid var(--cyan); }
+    .formula code { display:block;color:var(--orange);direction:ltr;text-align:left;font-size:14px;margin-bottom:7px; }
+    .formula p { margin:0;color:#adbed0;font-size:12px;line-height:1.9; }
+    .card-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:13px; }
+    .card-head h3 { margin:0;font-size:13px;color:#dbefff; }
+    .controls { display:grid;gap:12px; }
+    .control-label { display:flex;justify-content:space-between;direction:rtl;color:#9fb2c7;font-size:11px;margin-bottom:5px; }
+    .control-label b { direction:ltr;color:#fff; }
+    .control input { width:100%; }
+    .actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+    .action { height:42px;border:1px solid var(--line);border-radius:10px;background:#102239;color:#cfe3f4;font-size:11px; }
+    .action.primary { background:var(--cyan);color:#06131d;border:0;font-weight:800; }
+    .action.orange { background:#ffb86b;color:#271805;border:0; }
+    .action.full { grid-column:1/-1; }
+    .toast { position:fixed;z-index:50;bottom:18px;left:18px;max-width:min(360px,calc(100vw - 36px));background:#10243a;border:1px solid #3a698b;color:#eaf7ff;border-radius:11px;padding:11px 14px;font-size:12px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s;box-shadow:0 14px 40px #0007; }
+    .toast.show { transform:none;opacity:1; }
+    .mobile-menu { display:none; }
+    @media(max-width:900px) {
+      .shell { grid-template-columns:1fr; }
+      .sidebar { position:fixed;left:0;right:0;top:0;bottom:0;width:min(320px,88vw);height:100vh;transform:translateX(100%);transition:.25s;box-shadow:-20px 0 50px #0008; }
+      .sidebar.open { transform:none; }
+      .mobile-menu { display:grid; }
+      .main { padding:12px; }
+      .grid { grid-template-columns:1fr; }
+      .canvas-wrap { height:52vh;min-height:360px; }
+    }
+    @media(max-width:560px) {
+      .topbar { align-items:flex-start; }
+      .title-wrap h2 { font-size:16px; }
+      .title-wrap p { max-width:220px; }
+      .top-actions .nav-btn { display:none; }
+      .canvas-wrap { height:45vh;min-height:320px; }
+      .transport { height:auto;align-items:flex-end;flex-wrap:wrap; }
+      .transport-right { width:100%;justify-content:space-between; }
+      .range { font-size:10px; }
+      input[type=range] { width:82px; }
+      .canvas-tools { top:7px;left:7px; }
+      .tool { width:34px;padding:0;font-size:0; }
+      .tool::first-letter { font-size:14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div><h1>Matharium</h1><p>آزمایشگاه هندسه زنده</p></div>
+      </div>
+      <div class="search"><input id="search" type="search" placeholder="جست‌وجوی آزمایش"><span>⌕</span></div>
+      <div class="categories" id="categories"></div>
+      <div class="experiment-list" id="experimentList"></div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="title-wrap">
+          <h2 id="title">چرخ چندضلعی</h2>
+          <p id="subtitle">مکانیک و هندسه متحرک</p>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn mobile-menu" id="menuBtn" aria-label="باز کردن فهرست">☰</button>
+          <button class="nav-btn" id="prevBtn">قبلی</button>
+          <button class="nav-btn" id="nextBtn">بعدی</button>
+        </div>
+      </header>
+
+      <section class="canvas-card">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="canvas"></canvas>
+          <div class="canvas-tools">
+            <button class="tool" id="gridBtn" title="نمای شبکه">شبکه</button>
+            <button class="tool" id="resetViewBtn" title="بازنشانی نما">بازنشانی</button>
+            <button class="tool" id="snapBtn" title="عکس فوری">عکس</button>
+          </div>
+          <div class="status"><span id="fps">60 FPS</span><span id="time">0.00 s</span></div>
+        </div>
+        <div class="transport">
+          <div class="transport-left">
+            <button class="play" id="playBtn">▶ پخش</button>
+            <button class="secondary" id="resetBtn">↺ ریست</button>
+            <button class="secondary" id="stepBtn">گام</button>
+          </div>
+          <div class="transport-right">
+            <label class="range">سرعت <input id="speed" type="range" min="0.1" max="3" value="1" step="0.1"><b id="speedVal">1.0×</b></label>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card formula">
+          <code id="formula">x = R(t − sin t), y = R(1 − cos t)</code>
+          <p id="description">یک جسم متحرک با تغییر یک یا چند پارامتر را مشاهده کنید؛ هر تغییر فوراً روی بوم اعمال می‌شود.</p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h3>کنترل آزمایش</h3><button class="icon-btn" id="resetControls" style="height:30px">پیش‌فرض</button></div>
+          <div class="controls" id="controls"></div>
+          <div class="actions" style="margin-top:13px">
+            <button class="action primary" id="shuffleBtn">آزمایش تصادفی</button>
+            <button class="action orange" id="trailBtn">ردپا: خاموش</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const experiments = [
+      ["چرخ چندضلعی","مکانیک","wheel","n ∈ 3…12","چرخ با تعداد اضلاع متفاوت روی سطح حرکت می‌کند."],
+      ["مثلث فیثاغورس","هندسه","pythagoras","a² + b² = c²","ارتباط هندسی اضلاع مثلث قائم‌الزاویه."],
+      ["سیکلوئید","منحنی‌ها","cycloid","x = R(t − sin t), y = R(1 − cos t)","مسیر نقطه‌ای روی چرخ غلتان."],
+      ["اپی‌سیکلوئید","منحنی‌ها","epicycloid","(R+r)cos t − r cos((R+r)t/r)","دایره‌ای که بیرون دایره دیگر می‌غلتد."],
+      ["اسپیروگراف","منحنی‌ها","spiro","r(t) = (R−r)cos t + d cos((R−r)t/r)","ترکیب دو حرکت دورانی."],
+      ["گل رز","منحنی‌ها","rose","r = cos(kθ)","خم قطبی با گلبرگ‌های متقارن."],
+      ["لیساژو","موج‌ها","lissajous","x = sin(at), y = sin(bt)","ترکیب دو نوسان عمود بر هم."],
+      ["هارمونوگراف","موج‌ها","harmonograph","x = Ae⁻ᵏᵗ sin(f₁t)","میرایی و ترکیب دو حرکت هماهنگ."],
+      ["موج آونگی","مکانیک","pendulum","T = 2π√(L/g)","آونگ‌های با دوره‌های نزدیک شکل موج می‌دهند."],
+      ["فیلوتاکسیس","طبیعت","phyllotaxis","θ = n × 137.5°","آرایش مارپیچی طلایی در طبیعت."],
+      ["مارپیچ طلایی","طبیعت","golden","φ = (1+√5)/2","رشد به نسبت عدد طلایی."],
+      ["اپی‌سیکل فوریه","تحلیل","fourier","f(t) = Σ sin(kt)/k","جمع دایره‌های چرخان برای ساخت شکل موج."],
+      ["مثلث رولو","مکانیک","reuleaux","عرض ثابت = R","چرخی با عرض ثابت و گوشه‌های منحنی."],
+      ["موج سینوسی","موج‌ها","sine","y = A sin(kx − ωt)","انتشار موج هارمونیک."],
+      ["تداخل موج","موج‌ها","interference","I ∝ |A₁eⁱᵠ¹ + A₂eⁱᵠ²|²","جمع و تداخل دو منبع موج."],
+      ["کاشی تروشه","الگوها","truchet","کاشی آینه‌ای","الگوهای پیوسته از آرایش تصادفی."],
+      ["ابرشکل","الگوها","supershape","r(θ) = (|cos(mθ/4)|ⁿ² + |sin(mθ/4)|ⁿ³)⁻¹/ⁿ¹","اشکالی که از معادله سوپرشِیپ ساخته می‌شوند."],
+      ["آستروئید","منحنی‌ها","astroid","x = R cos³t, y = R sin³t","خم هیپوسیکلوئید با چهار کاسپ."],
+      ["کاردیوئید","منحنی‌ها","cardioid","r = 1 − cos θ","خم قلبی که از چرخش دو دایره می‌سازد."],
+      ["جاذب لورنز","آشوب","lorenz","ẋ=σ(y−x), ẏ=x(ρ−z)−y","دینامیک آشوبناک معروف و اثر پروانه‌ای."],
+      ["مجموعه ماندلبرو","فراکتال","mandelbrot","zₙ₊₁ = zₙ² + c","مرز مجموعه‌ای بی‌نهایت پیچیده."],
+      ["هنر ریسمانی","هندسه","stringArt","خطوط پوشاننده","پوشش خطوط برای ساخت سهمی."],
+      ["چرخ‌دنده‌ها","دستگاه‌ها","gears","ω₁/ω₂ = N₂/N₁","انتقال دور با نسبت دندانه‌ها."],
+      ["اتصال چهارمیله‌ای","دستگاه‌ها","fourbar","مکانیزم گرشگوف","تبدیل حرکت دورانی به رفت‌وبرگشت."],
+      ["چرخ‌دنده سیاره‌ای","دستگاه‌ها","planetary","ω_planet = −ω_sunR_s/R_p","دوران حول یک محور مشترک."],
+      ["بادامک و پیرو","دستگاه‌ها","cam","y(θ) = f(θ)","تبدیل حرکت دورانی به خطی."],
+      ["سازوکار ژنو","دستگاه‌ها","geneva","حرکت مرحله‌ای","تبدیل حرکت پیوسته به پله‌ای."],
+      ["آونگ دوگانه","دستگاه‌ها","doublePendulum","E = T − V","حرکت آشوبناک از آونگ‌های پیوسته."],
+      ["نوسان فنر","دستگاه‌ها","spring","T = 2π√(m/k)","نوسان هارمونیک ساده."],
+      ["چرخ ساعت","دستگاه‌ها","escapement","ضربان پله‌ای","سازوکار تنظیم حرکت ساعت."],
+      ["لمنیسکات","منحنی‌ها","lemniscate","r² = a²cos(2θ)","خم بی‌نهایت به شکل عدد هشت."],
+      ["مارپیچ تئودوروس","هندسه","theodorus","وتر n = √n","مثلث‌های قائم‌الزاویه پشت‌سرهم."],
+      ["سیرپینسکی","فراکتال","sierpinski","حذف مثلث میانی","فراکتال مثلثی بازگشتی."],
+      ["دانه برف کخ","فراکتال","koch","nₖ₊₁ = 4nₖ","هر پاره‌خط به چهار پاره‌خط تقسیم می‌شود."],
+      ["منحنی اژدها","فراکتال","dragon","تا خوردن بازگشتی","فراکتال حاصل از تا کردن نوار."],
+      ["سرخس بارنسلی","فراکتال","fern","IFS چهار تبدیل آفین","سرخس طبیعی با سیستم بازگشتی."],
+      ["مجموعه جولیا","فراکتال","julia","zₙ₊₁ = zₙ² + c","فراکتال وابسته به پارامتر مختلط."],
+      ["منحنی هیلبرت","فراکتال","hilbert","پرکردن فضا","یک مسیر پیوسته که مربع را پر می‌کند."],
+      ["نوار موبیوس","سه‌بعدی","mobius","نیم‌پیچ","سطحی یک‌رویه و چرخشی."],
+      ["گره سه‌گانه","سه‌بعدی","trefoil","p(t) = (sin t+2sin2t, …)","ساده‌ترین گره غیربدیهی."],
+      ["چنبره","سه‌بعدی","torus","(R+r cos v)cos u","سطحی شبیه دونات."],
+      ["هایپربولوئید","سه‌بعدی","hyperboloid","x²/a² + y²/b² − z²/c² = 1","سطحی خط‌دار و دوار."],
+      ["مقاطع مخروطی","هندسه","conic","r = p/(1+e cos θ)","بیضی، سهمی و هذلولی."],
+      ["بیضی کاسینی","منحنی‌ها","cassini","r₁r₂ = ثابت","منحنی‌های حاصل از دو کانون."],
+      ["کهکشان مارپیچی","طبیعت","galaxy","بازوهای لگاریتمی","توزیع ستارگان در بازوهای مارپیچی."],
+      ["صدف ناوتیلوس","طبیعت","nautilus","r = aeᵇᶿ","خزشی لگاریتمی طبیعت."],
+      ["چندضلعی ستاره‌ای","هندسه","starpoly","{n/k}","اتصال راس‌های یک چندضلعی با پرش ثابت."],
+      ["ماندالا","الگوها","mandala","تقارن n-گانه","تکرار دورانی یک شکل پایه."],
+      ["سطح موج سه‌بعدی","سه‌بعدی","wave3d","z = A sin(kx − ωt)","سطح موج در نمای ایزومتریک."],
+      ["کالیدوسکوپ","الگوها","kaleidoscope","تقارن آینه‌ای","بازتاب قطاع‌ها در یک الگوی متقارن."],
+      ["حرکت پرتابی","فیزیک","projectile","y = v₀ sinθ t − ½gt²","مسیر سهموی یک پرتابه."],
+      ["مدار کپلر","فیزیک","kepler","r = a(1−e²)/(1+e cosθ)","حرکت یک جسم در مدار بیضی."],
+      ["اثر داپلر","فیزیک","doppler","f′ = fv/(v−vₛ)","تغییر بسامد ناشی از حرکت منبع."],
+      ["مدار دوگانه","فیزیک","binary","m₁r₁ = m₂r₂","دو جرم در مدار حول مرکز جرم."],
+      ["سری تیلور","تحلیل","taylor","sin x = Σ(−1)ᵏx²ᵏ⁺¹/(2k+1)!","تقریب یک تابع با چندجمله‌ای."],
+      ["دایره واحد","هندسه","unitCircle","eⁱᶿ = cos θ + i sin θ","ارتباط هندسه دایره و موج مثلثاتی."]
+    ];
+
+    const categories = ["همه",...new Set(experiments.map(e=>e[1]))];
+    let current = 0, playing = true, time = 0, last = performance.now(), speed = 1;
+    let zoom = 1, panX = 0, panY = 0, grid = true, trail = false, dragging = false, dx=0, dy=0;
+    let particleSeed = 7;
+    const canvas = document.getElementById("canvas"), ctx = canvas.getContext("2d");
+    const wrap = document.getElementById("canvasWrap");
+
+    function resize() {
+      const r=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2);
+      canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));
+    }
+    addEventListener("resize",resize);resize();
+
+    function clear(ctx) {
+      ctx.save();
+      if(trail){ctx.fillStyle="rgba(7,16,27,.09)";ctx.fillRect(0,0,canvas.width,canvas.height);}
+      else {ctx.fillStyle="#07101b";ctx.fillRect(0,0,canvas.width,canvas.height);}
+      ctx.restore();
+    }
+    function fitTransform() {
+      const w=canvas.width,h=canvas.height;
+      ctx.save();ctx.translate(w/2+panX,h/2+panY);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);
+    }
+    function coords() {
+      const w=canvas.width,h=canvas.height,s=Math.min(w/900,h/540);
+      ctx.translate((w-900*s)/2,(h-540*s)/2);ctx.scale(s,s);
+    }
+    function line(points,color="#61dafb",width=2,glow=0) {
+      ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor=color;ctx.shadowBlur=glow;ctx.stroke();ctx.shadowBlur=0;
+    }
+    function circle(x,y,r,color="#61dafb",fill=false) {
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.strokeStyle=color;
+      if(fill){ctx.fill()}else{ctx.stroke()}
+    }
+
+    function renderExperiment(mode,t) {
+      const W=900,H=540,cx=W/2,cy=H/2;
+      ctx.save();coords();
+      if(grid){ctx.strokeStyle="#61dafb10";ctx.lineWidth=1;for(let x=0;x<W;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+      ctx.fillStyle="#edf7ff";ctx.font="700 18px Vazirmatn";ctx.fillText(experiments[current][0],34,40);
+
+      let pts=[];
+      if(["lorenz","binary","doublePendulum","planetary","projectile","kepler","doppler"].includes(mode)) {
+        if(mode==="lorenz"){
+          let x=.1,y=0,z=0;for(let i=0;i<2600;i++){let dx=10*(y-x),dy=x*(28-z)-y,dz=x*y-8/3*z;x+=dx*.005;y+=dy*.005;z+=dz*.005;pts.push([cx+x*9,cy-z*8+170]);}line(pts,"#61dafb",1.2,5);
+        }
+        if(mode==="binary"){
+          circle(cx,cy,4,"#edf7ff",true);let a=t*speed;for(let i=0;i<2;i++){let r=i?210:130,x=cx+r*Math.cos(a*(i?-1:1)),y=cy+r*.55*Math.sin(a*(i?-1:1));circle(x,y,i?16:24,i?"#61dafb":"#ffb86b",true);}
+        }
+        if(mode==="projectile"){let th=.75,v=95,g=80,px=70,py=470;let trailPts=[];for(let i=0;i<170;i++){let s=i*.018,x=px+v*Math.cos(th)*s,y=py-(v*Math.sin(th)*s-.5*g*s*s);if(y>470)break;trailPts.push([x,y]);}line(trailPts,"#61dafb55",2);let s=(t*.22)%1.7,x=px+v*Math.cos(th)*s,y=py-(v*Math.sin(th)*s-.5*g*s*s);if(y<470)circle(x,y,9,"#ffb86b",true);}
+        if(mode==="kepler"){let a=t*speed,r1=280,r2=190,e=.55;circle(cx,cy,10,"#ffb86b",true);ctx.strokeStyle="#61dafb88";ctx.beginPath();ctx.ellipse(cx,cy,r1,r2,0,0,Math.PI*2);ctx.stroke();circle(cx+r1*Math.cos(a),cy+r2*Math.sin(a),9,"#61dafb",true);}
+        if(mode==="doppler"){for(let i=0;i<12;i++){let r=(t*70+i*38)%650;circle(cx-r*.15,cy,r,"#61dafb99");}}
+        if(mode==="doublePendulum"){let a1=2.1+.25*Math.cos(t*2),a2=.8+.55*Math.sin(t*3),x1=cx+150*Math.sin(a1),y1=190+150*Math.cos(a1),x2=x1+150*Math.sin(a2),y2=y1+150*Math.cos(a2);line([[cx,190],[x1,y1],[x2,y2]],"#c5d7ea",5);circle(x1,y1,12,"#61dafb",true);circle(x2,y2,14,"#ffb86b",true);}
+        if(mode==="planetary"){circle(cx,cy,54,"#ffb86b",true);for(let i=0;i<3;i++){let a=t+i*Math.PI*2/3,r=190,x=cx+r*Math.cos(a),y=cy+r*.55*Math.sin(a);circle(x,y,20,"#61dafb",true);}}
+      } else {
+        let kind=0;
+        if(["mandelbrot","julia","sierpinski","koch","dragon","fern","hilbert","sierpinski"].includes(mode))kind=1;
+        if(["mobius","trefoil","torus","hyperboloid","wave3d"].includes(mode))kind=2;
+        if(["lissajous","rose","spiro","epicycloid","cycloid","cardioid","lemniscate","astroid","reuleaux","sine","harmonograph","fourier","cassini","conic","starpoly","nautilus","galaxy","unitCircle","kaleidoscope","mandala","taylor","taylor"].includes(mode))kind=3;
+
+        if(kind===1){
+          if(mode==="sierpinski"){function tri(a,b,c,n){if(n===0){line([a,b,c,a],"hsl("+((t*40)%360)+",80%,60%)",1);return}let ab=[(a[0]+b[0])/2,(a[1]+b[1])/2],bc=[(b[0]+c[0])/2,(b[1]+c[1])/2],ca=[(c[0]+a[0])/2,(c[1]+a[1])/2];tri(a,ab,ca,n-1);tri(ab,b,bc,n-1);tri(ca,bc,c,n-1)}tri([cx,80],[cx-230,470],[cx+230,470],5);}
+          else if(mode==="koch"){let pts=[[cx-210,410],[cx+210,410],[cx,45],[cx-210,410]];line(pts,"#61dafb",2,8);}
+          else if(mode==="dragon"||mode==="hilbert"){for(let i=0;i<1500;i++){let a=i*.15+t*.2,r=i*.12,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;circle(x,y,1.2,i%2?"#61dafb":"#ffb86b",true)}}
+          else {for(let i=0;i<1500;i++){let r=Math.hypot(i%53-26,(i*7)%53-26),a=i*.19+t*.12,x=cx+Math.cos(a)*r*4,y=cy+Math.sin(a)*r*3;circle(x,y,1.3,"hsl("+((i*.4)%360)+",75%,62%)",true)}}
+        } else if(kind===2){
+          ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.18);
+          for(let i=0;i<24;i++){let u=i/24*Math.PI*2;ctx.beginPath();for(let j=0;j<=40;j++){let v=j/40*Math.PI*2,R=150+rMode(40,v),x=(R+55*Math.cos(v))*Math.cos(u),y=(R+55*Math.cos(v))*Math.sin(u)*.55,z=55*Math.sin(v);let s=1/(1+z/800);j?ctx.lineTo(x*s,y*s):ctx.moveTo(x*s,y*s)}ctx.strokeStyle=i%2?"#61dafb66":"#ffb86b55";ctx.stroke()}ctx.restore();
+        } else if(kind===3){
+          let k=mode==="rose"?5:mode==="lissajous"?3:mode==="starpoly"?7:mode==="rose"?5:4;let pts=[];
+          for(let i=0;i<1200;i++){let a=i/1200*Math.PI*2,x,y;
+            if(mode==="rose"){let r=220*Math.cos(k*a+t*.2);x=cx+r*Math.cos(a+t*.1);y=cy+r*Math.sin(a+t*.1);}
+            else if(mode==="lissajous"){x=cx+290*Math.sin(k*a+t*.5);y=cy+210*Math.sin((k+1)*a);}
+            else if(mode==="spiro"){let R=180,r=55,d=90,x0=(R-r)*Math.cos(a)+d*Math.cos((R-r)/r*a),y0=(R-r)*Math.sin(a)-d*Math.sin((R-r)/r*a);x=cx+x0;y=cy+y0;}
+            else if(mode==="sine"){x=i/1200*840+30;y=cy+150*Math.sin(a*k+t); }
+            else {let r=180*(1+.25*Math.cos(k*a+t*.3));x=cx+r*Math.cos(a+t*.15);y=cy+r*Math.sin(a+t*.15)}
+            pts.push([x,y]);
+          }line(pts,mode==="sine"?"#61dafb":"hsl("+((t*30)%360)+",85%,65%)",2,8);
+        } else {
+          let sides=mode==="wheel"?7:mode==="gear"?10:mode==="gear"?10:6,r=190,a=t*.45;
+          pts=[];for(let i=0;i<=sides;i++){let p=i/sides*Math.PI*2+a,x=cx+r*Math.cos(p),y=cy+r*Math.sin(p);pts.push([x,y])}
+          ctx.fillStyle="#61dafb12";ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();
+          line(pts,"#61dafb",3,10);for(let i=0;i<sides;i++){let p=i/sides*Math.PI*2+a;line([[cx,cy],[cx+r*Math.cos(p),cy+r*Math.sin(p)]],"#ffb86b66",1)}
+          circle(cx,cy,8,"#ffb86b",true);
+        }
+      }
+
+      ctx.restore();
+    }
+    function rMode(a,v){return Math.sin(v*3+a)*25}
+
+    function buildCategories(){
+      document.getElementById("categories").innerHTML="";
+      categories.forEach(cat=>{
+        let b=document.createElement("button");b.className="chip"+(cat==="همه"?" active":"");b.textContent=cat;
+        b.onclick=()=>{document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));b.classList.add("active");renderList(cat)};
+        document.getElementById("categories").appendChild(b);
+      });
+    }
+    function renderList(cat="همه",query=""){
+      let list=document.getElementById("experimentList");list.innerHTML="";
+      experiments.forEach((e,i)=>{
+        if(cat!=="همه"&&e[1]!==cat)return;
+        if(query&&!e[0].includes(query)&&!e[1].includes(query)&&!e[4].includes(query))return;
+        let b=document.createElement("button");b.className="exp"+(i===current?" active":"");
+        b.innerHTML='<span class="exp-no">'+String(i+1).padStart(2,"0")+'</span><span>'+e[0]+'</span>';
+        b.onclick=()=>select(i);list.appendChild(b);
+      });
+    }
+    function select(i){
+      current=(i+experiments.length)%experiments.length;let e=experiments[current];
+      document.getElementById("title").textContent=e[0];document.getElementById("subtitle").textContent=e[1]+" · آزمایش "+(current+1)+" از "+experiments.length;
+      document.getElementById("formula").textContent=e[3];document.getElementById("description").textContent=e[4];
+      time=0;renderList(document.querySelector(".chip.active")?.textContent||"همه",document.getElementById("search").value.trim());
+      buildControls();document.getElementById("sidebar").classList.remove("open");
+    }
+    function buildControls(){
+      let c=document.getElementById("controls");c.innerHTML="";
+      [
+        ["اندازه شکل",.6,1.8,.1],
+        ["چرخش / زاویه",0,3,.1],
+        ["تراکم",1,8,1]
+      ].forEach((cfg,n)=>{
+        let d=document.createElement("div");d.className="control";
+        d.innerHTML='<div class="control-label"><span>'+cfg[0]+'</span><b id="val'+n+'">'+(n===0?1:n===1?1:5)+'</b></div><input type="range" min="'+cfg[1]+'" max="'+cfg[2]+'" step="'+cfg[3]+'" value="'+(n===0?1:n===1?1:5)+'">';
+        c.appendChild(d);d.querySelector("input").oninput=e=>document.getElementById("val"+n).textContent=e.target.value;
+      });
+    }
+
+    function draw(now){
+      let dt=Math.min(.04,(now-last)/1000);last=now;if(playing)time+=dt*speed;
+      clear(ctx);fitTransform();clear;
+      ctx.save();
+      renderExperiment(experiments[current][2],time);
+      ctx.restore();ctx.restore();
+      document.getElementById("time").textContent=time.toFixed(2)+" s";
+      requestAnimationFrame(draw);
+    }
+
+    function toast(msg){let el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),2200)}
+
+    document.getElementById("playBtn").onclick=()=>{playing=!playing;let b=document.getElementById("playBtn");b.textContent=playing?"⏸ توقف":"▶ پخش"};
+    document.getElementById("resetBtn").onclick=()=>{time=0;toast("زمان آزمایش صفر شد")};
+    document.getElementById("stepBtn").onclick=()=>{playing=false;time+=.05;document.getElementById("playBtn").textContent="▶ پخش"};
+    document.getElementById("speed").oninput=e=>{speed=+e.target.value;document.getElementById("speedVal").textContent=speed.toFixed(1)+"×"};
+    document.getElementById("prevBtn").onclick=()=>select(current-1);
+    document.getElementById("nextBtn").onclick=()=>select(current+1);
+    document.getElementById("shuffleBtn").onclick=()=>select(Math.floor(Math.random()*experiments.length));
+    document.getElementById("resetControls").onclick=buildControls;
+    document.getElementById("gridBtn").onclick=()=>{grid=!grid;toast(grid?"شبکه فعال شد":"شبکه مخفی شد")};
+    document.getElementById("resetViewBtn").onclick=()=>{zoom=1;panX=0;panY=0;toast("نمای دوربین بازنشانی شد")};
+    document.getElementById("trailBtn").onclick=e=>{trail=!trail;e.target.textContent="ردپا: "+(trail?"روشن":"خاموش")};
+    document.getElementById("snapBtn").onclick=()=>{let a=document.createElement("a");a.download="matharium-"+experiments[current][2]+".png";a.href=canvas.toDataURL("image/png");a.click();toast("عکس ذخیره شد")};
+    document.getElementById("search").oninput=e=>renderList(document.querySelector(".chip.active")?.textContent||"همه",e.target.value.trim());
+    document.getElementById("menuBtn").onclick=()=>document.getElementById("sidebar").classList.toggle("open");
+
+    canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.5,Math.min(3,zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+    canvas.addEventListener("pointerdown",e=>{dragging=true;dx=e.clientX-panX;dy=e.clientY-panY;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId)});
+    canvas.addEventListener("pointermove",e=>{if(dragging){panX=e.clientX-dx;panY=e.clientY-dy}});
+    canvas.addEventListener("pointerup",()=>{dragging=false;canvas.classList.remove("dragging")});
+    addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();document.getElementById("playBtn").click()}});
+
+    buildCategories();renderList();buildControls();select(0);requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
